@@ -51,11 +51,14 @@ color_yellow(void)
 #include <sys/types.h>
 #include <time.h>
 
-char log_buffer[BUFF_SIZE];
 const char *former_path;
 
 entry entries[MAX_ENTRIES];
 size_t entry_count = 0;
+
+/* entries[].path points into store_buffer, so it lives until the next load. */
+static char *store_buffer = NULL;
+static int entries_truncated = 0;
 
 int look_up_storage_for_active_path(int fd, const char *target_path);
 void load_entries();
@@ -69,21 +72,76 @@ print_entry(const entry *e)
 }
 
 
-void
+int
 save_entries(int fd)
 {
-	if (lseek(fd, 0, SEEK_SET) < 0 || ftruncate(fd, 0) < 0)
+	if (entries_truncated)
 	{
-		LOG_ERROR("unable to rewrite store with fd: %i\n", fd);
-		return;
+		LOG_ERROR("store has more than %d entries, not rewriting it\n", MAX_ENTRIES);
+		return -1;
+	}
+
+	char *buf = NULL;
+	size_t len = 0;
+	FILE *out = open_memstream(&buf, &len);
+	if (out == NULL)
+	{
+		LOG_ERROR("unable to build store contents\n");
+		return -1;
 	}
 
 	for (size_t i = 0; i < entry_count; i++)
 	{
 		const entry *e = &entries[i];
-		dprintf(fd, "%s,%lu,%llu,%u,%lld\n", e->path, e->frequency, e->duration,
+		fprintf(out, "%s,%lu,%llu,%u,%lld\n", e->path, e->frequency, e->duration,
 		        e->is_active, (long long)e->start_t);
 	}
+	if (fclose(out) != 0)
+	{
+		free(buf);
+		LOG_ERROR("unable to build store contents\n");
+		return -1;
+	}
+
+	int r = 0;
+	if (lseek(fd, 0, SEEK_SET) < 0 || ftruncate(fd, 0) < 0 || write_string_fd(fd, buf) != 0)
+	{
+		LOG_ERROR("unable to rewrite store with fd: %i\n", fd);
+		r = -1;
+	}
+	free(buf);
+	return r;
+}
+
+
+/* Write the store to a temporary file and rename it over store_path, so a
+ * failed or interrupted write leaves the previous store intact. */
+static int
+persist_entries(const char *store_path)
+{
+	size_t len = strlen(store_path) + sizeof(".tmp");
+	char *tmp_path = malloc(len);
+	if (tmp_path == NULL)
+		return -1;
+	snprintf(tmp_path, len, "%s.tmp", store_path);
+
+	int fd = open(tmp_path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+	if (fd < 0)
+	{
+		free(tmp_path);
+		return -1;
+	}
+
+	int r = save_entries(fd);
+	if (close(fd) != 0)
+		r = -1;
+	if (r == 0 && rename(tmp_path, store_path) != 0)
+		r = -1;
+	if (r != 0)
+		unlink(tmp_path);
+
+	free(tmp_path);
+	return r;
 }
 
 
@@ -120,9 +178,10 @@ setup_target_path(const char *target_path, char *rumbu, int is_active)
 	}
 	//
 	//int read =
-	look_up_storage_for_active_path(fd, target_path);
-	save_entries(fd);
+	int looked_up = look_up_storage_for_active_path(fd, target_path);
 	close(fd);
+	if (looked_up < 0 || persist_entries(rumbu) != 0)
+		return -1;
 
 	LOG_DEBUG("path: %s\n", target_path);
 
@@ -133,10 +192,14 @@ setup_target_path(const char *target_path, char *rumbu, int is_active)
 int
 look_up_storage_for_active_path(int fd, const char *target_path)
 {
-	read_fd_to_string(fd, log_buffer, BUFF_SIZE);
-	// even after read_fd_to_string is complete and popped off the program stack
-	// buffer is still populated with the values read;
-	LOG_DEBUG("in_buffer_values: %s", log_buffer);
+	free(store_buffer);
+	store_buffer = read_fd_all(fd);
+	if (store_buffer == NULL)
+	{
+		LOG_ERROR("unable to read store with fd: %i\n", fd);
+		return -1;
+	}
+	LOG_DEBUG("in_buffer_values: %s", store_buffer);
 	load_entries();
 
 	time_t now = time(NULL);
@@ -201,7 +264,9 @@ void
 load_entries()
 {
 	char *save = NULL;
-	char *line = strtok_r(log_buffer, "\n", &save);
+	char *line = strtok_r(store_buffer, "\n", &save);
+	entry_count = 0;
+	entries_truncated = 0;
 
 	while (line != NULL && entry_count < MAX_ENTRIES)
 	{
@@ -224,4 +289,6 @@ load_entries()
 
 		line = strtok_r(NULL, "\n", &save);
 	}
+
+	entries_truncated = line != NULL;
 }

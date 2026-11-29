@@ -1,6 +1,9 @@
 #include "store.h"
 #include "log/log.h"
 
+#include <errno.h>
+#include <stdlib.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <string.h>
 
@@ -21,6 +24,54 @@ read_fd_to_string(int fd, char *buf, size_t cap)
 	buf[n] = '\0';
 	LOG_DEBUG("lookup_vals: %s\nwhat is r_fd: %zd\nwhat is fd: %d", buf, n, fd);
 	return (int)n;
+}
+
+
+char *
+read_fd_all(int fd)
+{
+	if (fd < 0)
+		return NULL;
+
+	size_t cap = 4096;
+	struct stat st;
+	if (fstat(fd, &st) == 0 && st.st_size > 0)
+		cap = (size_t)st.st_size + 1;
+
+	char *buf = malloc(cap);
+	if (buf == NULL)
+		return NULL;
+
+	size_t len = 0;
+	for (;;)
+	{
+		if (len + 1 == cap)
+		{
+			char *grown = realloc(buf, cap * 2);
+			if (grown == NULL)
+			{
+				free(buf);
+				return NULL;
+			}
+			buf = grown;
+			cap *= 2;
+		}
+
+		ssize_t n = read(fd, buf + len, cap - 1 - len);
+		if (n < 0)
+		{
+			if (errno == EINTR)
+				continue;
+			free(buf);
+			return NULL;
+		}
+		if (n == 0)
+			break;
+		len += (size_t)n;
+	}
+
+	buf[len] = '\0';
+	return buf;
 }
 
 

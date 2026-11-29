@@ -13,7 +13,7 @@
 
 extern entry entries[MAX_ENTRIES];
 extern size_t entry_count;
-void save_entries(int fd);
+int save_entries(int fd);
 
 
 static void
@@ -21,7 +21,6 @@ reset_state(void)
 {
 	entry_count = 0;
 	memset(entries, 0, sizeof(entries));
-	memset(log_buffer, 0, sizeof(log_buffer));
 }
 
 
@@ -397,6 +396,66 @@ test_look_up_future_start(void)
 }
 
 
+static void
+test_setup_target_path_large_store_keeps_all_rows(void)
+{
+	reset_state();
+	char *path = make_temp_file();
+	ASSERT_TRUE(path != NULL);
+	FILE *f = fopen(path, "w");
+	ASSERT_TRUE(f != NULL);
+	for (int i = 0; i < 100; i++)
+		fprintf(f, "/home/burmo/projects/dir%03d,%d,%d,0,0\n", i, i + 1, i * 7);
+	fclose(f);
+
+	int r = setup_target_path("/home/burmo/projects/dir050", path, 1);
+	ASSERT_INT_EQ(r, 0);
+
+	char *content = read_file(path);
+	ASSERT_TRUE(content != NULL);
+	int rows = 0;
+	for (const char *p = content; *p; p++)
+	{
+		if (*p == '\n')
+			rows++;
+	}
+	ASSERT_INT_EQ(rows, 100);
+	ASSERT_TRUE(strstr(content, "/home/burmo/projects/dir099,100,693,0,0\n") != NULL);
+	ASSERT_TRUE(strstr(content, "/home/burmo/projects/dir050,52,") != NULL);
+	free(content);
+	unlink(path);
+	free(path);
+}
+
+
+static void
+test_setup_target_path_overflow_leaves_store_untouched(void)
+{
+	reset_state();
+	char *path = make_temp_file();
+	ASSERT_TRUE(path != NULL);
+	FILE *f = fopen(path, "w");
+	ASSERT_TRUE(f != NULL);
+	for (int i = 0; i < MAX_ENTRIES + 5; i++)
+		fprintf(f, "/p%d,1,0,0,0\n", i);
+	fclose(f);
+
+	char *before = read_file(path);
+	ASSERT_TRUE(before != NULL);
+
+	int r = setup_target_path("/home", path, 1);
+	ASSERT_INT_EQ(r, -1);
+
+	char *after = read_file(path);
+	ASSERT_TRUE(after != NULL);
+	ASSERT_STR_EQ(after, before);
+	free(before);
+	free(after);
+	unlink(path);
+	free(path);
+}
+
+
 int
 main(void)
 {
@@ -415,5 +474,7 @@ main(void)
 	RUN_TEST(test_save_entries_bad_fd);
 	RUN_TEST(test_save_entries_ftruncate_fail);
 	RUN_TEST(test_look_up_future_start);
+	RUN_TEST(test_setup_target_path_large_store_keeps_all_rows);
+	RUN_TEST(test_setup_target_path_overflow_leaves_store_untouched);
 	TEST_SUMMARY();
 }

@@ -2,6 +2,8 @@
 #include "test_harness.h"
 
 #include <fcntl.h>
+#include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 #include <sys/stat.h>
 
@@ -52,6 +54,37 @@ test_empty_read(void)
 
 
 static void
+test_read_fd_all(void)
+{
+	char tmpl[] = "/tmp/tingone-readall-XXXXXX";
+	int fd = mkstemp(tmpl);
+	ASSERT_TRUE(fd >= 0);
+	close(fd);
+
+	fd = open(tmpl, O_WRONLY | O_TRUNC);
+	ASSERT_TRUE(fd >= 0);
+	char big[10000];
+	memset(big, 'a', sizeof(big) - 1);
+	big[sizeof(big) - 1] = '\0';
+	ASSERT_INT_EQ(write_string_fd(fd, big), 0);
+	close(fd);
+
+	fd = open(tmpl, O_RDONLY);
+	ASSERT_TRUE(fd >= 0);
+	char *content = read_fd_all(fd);
+	close(fd);
+	ASSERT_TRUE(content != NULL);
+	ASSERT_INT_EQ((int)strlen(content), (int)(sizeof(big) - 1));
+	ASSERT_STR_EQ(content, big);
+	free(content);
+
+	unlink(tmpl);
+
+	ASSERT_TRUE(read_fd_all(-1) == NULL);
+}
+
+
+static void
 test_null_args(void)
 {
 	ASSERT_INT_EQ(read_fd_to_string(-1, NULL, 0), -1);
@@ -91,6 +124,7 @@ main(void)
 {
 	RUN_TEST(test_round_trip);
 	RUN_TEST(test_empty_read);
+	RUN_TEST(test_read_fd_all);
 	RUN_TEST(test_null_args);
 	RUN_TEST(test_read_error);
 	RUN_TEST(test_write_error);

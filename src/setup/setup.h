@@ -2,10 +2,7 @@
 #define TINGONE_SETUP_H
 
 #define STORE_FILE "/.local/share/ting/log"
-#define BUFF_SIZE 2048
-#define MAX_ENTRIES 64
-
-extern char log_buffer[BUFF_SIZE];
+#define MAX_ENTRIES 1024
 
 
 // listen for cds attach an Id to the path and start a time.
