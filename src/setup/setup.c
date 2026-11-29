@@ -97,7 +97,7 @@ setup_target_path(const char *target_path, char *rumbu, int is_active)
 	{
 		LOG_INFO("format: %S", former_path);
 		fflush(stdout);
-		if (strcmp(target_path, former_path) != 0)
+		if (target_path != NULL && strcmp(target_path, former_path) != 0)
 		{
 			former_path = target_path;
 			LOG_INFO("format: %s", former_path);
