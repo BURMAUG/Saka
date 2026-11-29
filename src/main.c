@@ -20,6 +20,11 @@ main(int argc, char **argv)
 	int len = strlen(home);
 
 	char *new_store = malloc(len + t_len + 1);
+	if (new_store == NULL)
+	{
+		LOG_ERROR("unable to allocate the store path\n");
+		return -1;
+	}
 	// I need concate home and path
 	// stitch path
 	memcpy(new_store, home, len);

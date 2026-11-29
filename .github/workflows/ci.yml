@@ -62,3 +62,50 @@ jobs:
 
       - name: Test
         run: meson test -C build --print-errorlogs
+
+  cppcheck:
+    name: Cppcheck
+    needs: format
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Cppcheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cppcheck
+
+      # tests/ is left out: the harness asserts do not stop a test, so Cppcheck
+      # flags every pointer that is used after an ASSERT_TRUE(p != NULL).
+      - name: Run Cppcheck
+        run: cppcheck --enable=warning,portability,performance --inline-suppr --error-exitcode=1 --quiet -I src src scripts
+
+  sanitizers:
+    name: Sanitizers (${{ matrix.compiler }})
+    needs: format
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+    env:
+      CC: ${{ matrix.compiler }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y meson ninja-build ${{ matrix.compiler }}
+
+      # b_lundef=false is what Meson asks for when clang links with sanitizers.
+      - name: Configure with AddressSanitizer and UBSan
+        run: meson setup build-sanitize -Db_sanitize=address,undefined -Db_lundef=false
+
+      - name: Build
+        run: ninja -C build-sanitize
+
+      - name: Test
+        run: meson test -C build-sanitize --print-errorlogs

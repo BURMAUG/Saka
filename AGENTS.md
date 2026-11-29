@@ -14,6 +14,19 @@ meson test -C build --print-errorlogs
 - Reconfigure: `meson setup --reconfigure build`. Build dirs `build*/` are gitignored; delete a stale dir and re-setup if configure fails.
 - CI compiles with both gcc and clang (`/.github/workflows/ci.yml`).
 
+## Static analysis & sanitizers
+
+CI also runs Cppcheck on `src` and `scripts`, and builds and tests a second time with AddressSanitizer and UBSan under gcc and clang. Both fail the run on any finding.
+
+```sh
+cppcheck --enable=warning,portability,performance --inline-suppr --error-exitcode=1 --quiet -I src src scripts
+meson setup build-sanitize -Db_sanitize=address,undefined -Db_lundef=false
+meson test -C build-sanitize --print-errorlogs
+```
+
+- `tests/` is not scanned by Cppcheck: the harness asserts do not stop a test, so it flags every pointer used after `ASSERT_TRUE(p != NULL)`.
+- With gcc the sanitizer build needs the `libasan` and `libubsan` packages; without them `meson setup` fails with "Linker gcc does not support sanitizer arguments". `CC=clang` works without them.
+
 ## Formatting
 
 Style lives in `.clang-format` (tabs, Allman braces, return type on its own line). `scripts/format.py` runs clang-format and then puts exactly two blank lines before every function definition, which clang-format cannot do alone. Paths listed in an optional `.clang-format-ignore` are skipped.

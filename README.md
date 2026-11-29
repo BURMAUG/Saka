@@ -54,6 +54,27 @@ cc -o build/format scripts/format.c
 build/format --check
 ```
 
+### Static analysis and sanitizers
+
+CI runs two more checks after the format check, and either one fails the run:
+
+- Cppcheck scans `src` and `scripts` for bugs without running the code.
+- The tests are built and run again with AddressSanitizer and UBSan, under gcc
+  and clang, to catch memory errors and undefined behaviour at runtime.
+
+To run them locally:
+
+```sh
+cppcheck --enable=warning,portability,performance --inline-suppr --error-exitcode=1 --quiet -I src src scripts
+
+meson setup build-sanitize -Db_sanitize=address,undefined -Db_lundef=false
+meson test -C build-sanitize --print-errorlogs
+```
+
+With gcc the sanitizer build needs the `libasan` and `libubsan` packages
+(Fedora: `sudo dnf install libasan libubsan`). `CC=clang meson setup ...` works
+without them.
+
 ### Dependencies  (may have to be a diff app)
 - CLI tool that will list all the freqently dwelled on directories. ls -d
 - CLI tool that will list all the freqently dwelled on directories, and major statistics. ls -ds
