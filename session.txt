@@ -1,0 +1,9 @@
+ses_e90a541e5ffeUwdCe2UqRc5jkm	Quick check-in	10/26/2026, 8:16:08 PM
+ses_e86cd0e45ffeZ9DyiVYt9LfSwE	Troubleshooting Meson build failure	10/26/2026, 1:12:25 PM
+ses_e90d9115bffeNBuuARsUN5tM0k	CSV file reading in C	10/25/2026, 6:04:36 PM
+ses_e90aa9571ffeGOqDZzNBsMoT3q	Quick directory listing request	10/24/2026, 3:14:55 PM
+ses_e93d1cdabffeHBjfppCkkS8Ibj	Untitled session	10/24/2026, 12:32:09 AM
+ses_e93d6c35cffeS5JmjDtwtNsX4I	Untitled session	10/24/2026, 12:26:44 AM
+ses_f1fd1a067ffevyaGD1slB817lS	tingone research	10/23/2026, 11:51:16 PM
+ses_f64facd19ffe6n9PicMp4QA801	Linux paint app like Microsoft	9/13/2026, 9:46:53 AM
+ses_f681a75a5ffeOOY9PKngISV1hE	Prod-ready C project structure review	9/12/2026, 7:17:55 PM

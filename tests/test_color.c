@@ -11,6 +11,7 @@
 #include <pty.h>
 #endif
 
+
 static void
 test_no_color_env(void)
 {
@@ -24,6 +25,7 @@ test_no_color_env(void)
 	/* cached path */
 	ASSERT_INT_EQ(colors_enabled(), 0);
 }
+
 
 static void
 test_default_no_tty(void)
@@ -48,6 +50,7 @@ test_default_no_tty(void)
 	dup2(saved, fileno(stdout));
 	close(saved);
 }
+
 
 static void
 test_tty_colors(void)
@@ -82,6 +85,7 @@ test_tty_colors(void)
 	printf("no pty support, skipping tty branch\n");
 #endif
 }
+
 
 int
 main(int argc, char **argv)

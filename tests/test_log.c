@@ -5,6 +5,7 @@
 #include <string.h>
 #include <unistd.h>
 
+
 static char *
 capture_stream(FILE *stream, int fd, void (*fn)(void))
 {
@@ -39,11 +40,13 @@ capture_stream(FILE *stream, int fd, void (*fn)(void))
 	return buf;
 }
 
+
 static void
 emit_info(void)
 {
 	LOG_INFO("hello %s", "world");
 }
+
 
 static void
 emit_debug(void)
@@ -51,11 +54,13 @@ emit_debug(void)
 	LOG_DEBUG("dbg");
 }
 
+
 static void
 emit_warn(void)
 {
 	LOG_WARN("warn\n");
 }
+
 
 static void
 emit_error(void)
@@ -63,11 +68,13 @@ emit_error(void)
 	LOG_ERROR("err");
 }
 
+
 static void
 emit_null(void)
 {
 	log_message(LOG_INFO, NULL);
 }
+
 
 static void
 emit_unknown(void)
@@ -75,11 +82,13 @@ emit_unknown(void)
 	log_message((log_level_t)99, "unknown");
 }
 
+
 static void
 emit_newline(void)
 {
 	log_message(LOG_INFO, "with newline\n");
 }
+
 
 static void
 test_log_info_stdout(void)
@@ -92,6 +101,7 @@ test_log_info_stdout(void)
 	free(out);
 }
 
+
 static void
 test_log_filtered(void)
 {
@@ -101,6 +111,7 @@ test_log_filtered(void)
 	ASSERT_STR_EQ(out, "");
 	free(out);
 }
+
 
 static void
 test_log_warn_stderr(void)
@@ -113,6 +124,7 @@ test_log_warn_stderr(void)
 	free(out);
 }
 
+
 static void
 test_log_error_stderr(void)
 {
@@ -124,6 +136,7 @@ test_log_error_stderr(void)
 	free(out);
 }
 
+
 static void
 test_log_null_fmt(void)
 {
@@ -133,6 +146,7 @@ test_log_null_fmt(void)
 	ASSERT_STR_EQ(out, "");
 	free(out);
 }
+
 
 static void
 test_log_unknown_level(void)
@@ -144,6 +158,7 @@ test_log_unknown_level(void)
 	ASSERT_TRUE(strstr(out, "unknown") != NULL);
 	free(out);
 }
+
 
 static void
 test_log_with_newline(void)
@@ -160,8 +175,8 @@ test_log_with_newline(void)
 static time_t wrap_time_value = 0;
 static int wrap_time_enabled = 0;
 
-time_t
-__real_time(time_t *t);
+time_t __real_time(time_t *t);
+
 
 time_t
 __wrap_time(time_t *t)
@@ -173,11 +188,13 @@ __wrap_time(time_t *t)
 	return wrap_time_value;
 }
 
+
 static void
 emit_tm_null(void)
 {
 	log_message(LOG_INFO, "tmnull");
 }
+
 
 static void
 test_log_tm_null(void)
@@ -193,11 +210,13 @@ test_log_tm_null(void)
 	free(out);
 }
 
+
 static void
 emit_empty(void)
 {
 	log_message(LOG_INFO, "");
 }
+
 
 static void
 test_log_empty_fmt(void)
@@ -208,6 +227,7 @@ test_log_empty_fmt(void)
 	ASSERT_TRUE(strstr(out, "[INFO]") != NULL);
 	free(out);
 }
+
 
 int
 main(void)

@@ -7,7 +7,39 @@ on:
     branches: [master, main]
 
 jobs:
+  format:
+    name: Format check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Pinned: other clang-format releases can lay the same code out differently.
+      - name: Install clang-format
+        run: pipx install clang-format==22.1.8
+
+      - name: Check formatting
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          if output=$(scripts/format.sh --check); then
+            echo "All C sources are formatted."
+            exit 0
+          fi
+          echo "$output"
+          files=$(echo "$output" | sed -n 's/^would reformat //p')
+          if [ -z "$files" ]; then
+            echo "::error title=Format check could not run::scripts/format.sh failed before it could check the files. See the log above."
+            exit 1
+          fi
+          echo "$files" | while IFS= read -r file; do
+            echo "::error file=$file,title=Not formatted::$file is not formatted. Run scripts/format.sh and commit the result."
+          done
+          echo "::error title=Format check failed::Branch '$BRANCH' has unformatted C files, so the build and tests were not run. Run scripts/format.sh, commit the changes and push again."
+          exit 1
+
   build-and-test:
+    needs: format
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -30,3 +62,50 @@ jobs:
 
       - name: Test
         run: meson test -C build --print-errorlogs
+
+  cppcheck:
+    name: Cppcheck
+    needs: format
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Cppcheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cppcheck
+
+      # tests/ is left out: the harness asserts do not stop a test, so Cppcheck
+      # flags every pointer that is used after an ASSERT_TRUE(p != NULL).
+      - name: Run Cppcheck
+        run: cppcheck --enable=warning,portability,performance --inline-suppr --error-exitcode=1 --quiet -I src src scripts
+
+  sanitizers:
+    name: Sanitizers (${{ matrix.compiler }})
+    needs: format
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+    env:
+      CC: ${{ matrix.compiler }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y meson ninja-build ${{ matrix.compiler }}
+
+      # b_lundef=false is what Meson asks for when clang links with sanitizers.
+      - name: Configure with AddressSanitizer and UBSan
+        run: meson setup build-sanitize -Db_sanitize=address,undefined -Db_lundef=false
+
+      - name: Build
+        run: ninja -C build-sanitize
+
+      - name: Test
+        run: meson test -C build-sanitize --print-errorlogs

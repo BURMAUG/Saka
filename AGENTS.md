@@ -14,6 +14,19 @@ meson test -C build --print-errorlogs
 - Reconfigure: `meson setup --reconfigure build`. Build dirs `build*/` are gitignored; delete a stale dir and re-setup if configure fails.
 - CI compiles with both gcc and clang (`/.github/workflows/ci.yml`).
 
+## Static analysis & sanitizers
+
+CI also runs Cppcheck on `src` and `scripts`, and builds and tests a second time with AddressSanitizer and UBSan under gcc and clang. Both fail the run on any finding.
+
+```sh
+cppcheck --enable=warning,portability,performance --inline-suppr --error-exitcode=1 --quiet -I src src scripts
+meson setup build-sanitize -Db_sanitize=address,undefined -Db_lundef=false
+meson test -C build-sanitize --print-errorlogs
+```
+
+- `tests/` is not scanned by Cppcheck: the harness asserts do not stop a test, so it flags every pointer used after `ASSERT_TRUE(p != NULL)`.
+- With gcc the sanitizer build needs the `libasan` and `libubsan` packages; without them `meson setup` fails with "Linker gcc does not support sanitizer arguments". `CC=clang` works without them.
+
 ## Formatting
 
 Style lives in `.clang-format` (tabs, Allman braces, return type on its own line). `scripts/format.py` runs clang-format and then puts exactly two blank lines before every function definition, which clang-format cannot do alone. Paths listed in an optional `.clang-format-ignore` are skipped.
@@ -25,6 +38,8 @@ scripts/format.py src/setup/setup.c  # one file, no Meson needed
 ```
 
 Use these instead of Meson's built-in `clang-format` target, which leaves the spacing between functions uneven. Run `meson setup --reconfigure build` once if the targets are missing.
+
+`scripts/format.sh` (POSIX sh + awk) and `scripts/format.c` are ports of `format.py` that take the same arguments and give the same output. CI runs `scripts/format.sh --check` with clang-format 22.1.8 as its first job; the build and test jobs are skipped when it fails.
 
 ## Environment
 

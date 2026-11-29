@@ -15,6 +15,7 @@ extern entry entries[MAX_ENTRIES];
 extern size_t entry_count;
 void save_entries(int fd);
 
+
 static void
 reset_state(void)
 {
@@ -22,6 +23,7 @@ reset_state(void)
 	memset(entries, 0, sizeof(entries));
 	memset(log_buffer, 0, sizeof(log_buffer));
 }
+
 
 static char *
 make_temp_file(void)
@@ -34,6 +36,7 @@ make_temp_file(void)
 	return strdup(tmpl);
 }
 
+
 static void
 write_file(const char *path, const char *content)
 {
@@ -45,6 +48,7 @@ write_file(const char *path, const char *content)
 		fclose(f);
 	}
 }
+
 
 static char *
 read_file(const char *path)
@@ -67,6 +71,7 @@ read_file(const char *path)
 	return buf;
 }
 
+
 static void
 test_setup_target_path_creates_and_tracks(void)
 {
@@ -87,6 +92,7 @@ test_setup_target_path_creates_and_tracks(void)
 	unlink(path);
 	free(path);
 }
+
 
 static void
 test_setup_target_path_existing_store(void)
@@ -109,6 +115,7 @@ test_setup_target_path_existing_store(void)
 	free(path);
 }
 
+
 static void
 test_setup_target_path_null_target(void)
 {
@@ -129,6 +136,7 @@ test_setup_target_path_null_target(void)
 	free(path);
 }
 
+
 static void
 test_setup_target_path_open_failure(void)
 {
@@ -138,6 +146,7 @@ test_setup_target_path_open_failure(void)
 	int fd = setup_target_path("/tmp/work", "/no/such/dir/tingone-log", 1);
 	ASSERT_INT_EQ(fd, -1);
 }
+
 
 static void
 test_look_up_finalizes_active(void)
@@ -182,6 +191,7 @@ test_look_up_finalizes_active(void)
 	free(path);
 }
 
+
 static void
 test_look_up_same_path_reactivates(void)
 {
@@ -208,6 +218,7 @@ test_look_up_same_path_reactivates(void)
 	free(path);
 }
 
+
 static void
 test_look_up_null_target(void)
 {
@@ -215,6 +226,7 @@ test_look_up_null_target(void)
 	int r = look_up_storage_for_active_path(-1, NULL);
 	ASSERT_INT_EQ(r, -1);
 }
+
 
 static void
 test_load_entries_legacy_format(void)
@@ -247,6 +259,7 @@ test_load_entries_legacy_format(void)
 	free(path);
 }
 
+
 static void
 test_load_entries_skips_malformed(void)
 {
@@ -272,6 +285,7 @@ test_load_entries_skips_malformed(void)
 	free(path);
 }
 
+
 static void
 test_load_entries_max_entries(void)
 {
@@ -294,6 +308,7 @@ test_load_entries_max_entries(void)
 	unlink(path);
 	free(path);
 }
+
 
 static void
 test_store_full_no_new_entry(void)
@@ -325,6 +340,7 @@ test_store_full_no_new_entry(void)
 	free(path);
 }
 
+
 static void
 test_save_entries_bad_fd(void)
 {
@@ -332,6 +348,7 @@ test_save_entries_bad_fd(void)
 	save_entries(-1);
 	ASSERT_TRUE(1);
 }
+
 
 static void
 test_save_entries_ftruncate_fail(void)
@@ -346,6 +363,7 @@ test_save_entries_ftruncate_fail(void)
 	unlink(path);
 	free(path);
 }
+
 
 static void
 test_look_up_future_start(void)
@@ -377,6 +395,7 @@ test_look_up_future_start(void)
 	unlink(path);
 	free(path);
 }
+
 
 int
 main(void)

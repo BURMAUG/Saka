@@ -52,6 +52,7 @@ color_yellow(void)
 #include <time.h>
 
 char log_buffer[BUFF_SIZE];
+const char *former_path;
 
 entry entries[MAX_ENTRIES];
 size_t entry_count = 0;
@@ -89,6 +90,27 @@ save_entries(int fd)
 int
 setup_target_path(const char *target_path, char *rumbu, int is_active)
 {
+
+	former_path = getenv("OLDPWD");
+	LOG_INFO("format: %s", former_path);
+	if (former_path != NULL)
+	{
+		LOG_INFO("format: %S", former_path);
+		fflush(stdout);
+		if (target_path != NULL && strcmp(target_path, former_path) != 0)
+		{
+			former_path = target_path;
+			LOG_INFO("format: %s", former_path);
+			fflush(stdout);
+		}
+	}
+	else
+	{
+		former_path = target_path;
+		LOG_INFO("not__", former_path);
+		fflush(stdout);
+	}
+
 	int fd = open(rumbu, O_RDWR | O_CREAT, 0644); // read and write now
 	LOG_INFO("STORE_FILE:[%s] created/open with fd: %i\n", rumbu, fd);
 	if (fd < 0)

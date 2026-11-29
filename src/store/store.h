@@ -3,6 +3,8 @@
 
 #include <stddef.h>
 
+extern const char *former_path;
+
 /* Read from a file descriptor into buf (capacity cap). Returns bytes read,
  * 0 on EOF, or -1 on error. The buffer is always NUL-terminated when cap>0. */
 int read_fd_to_string(int fd, char *buf, size_t cap);
