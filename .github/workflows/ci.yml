@@ -7,7 +7,39 @@ on:
     branches: [master, main]
 
 jobs:
+  format:
+    name: Format check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Pinned: other clang-format releases can lay the same code out differently.
+      - name: Install clang-format
+        run: pipx install clang-format==22.1.8
+
+      - name: Check formatting
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          if output=$(scripts/format.sh --check); then
+            echo "All C sources are formatted."
+            exit 0
+          fi
+          echo "$output"
+          files=$(echo "$output" | sed -n 's/^would reformat //p')
+          if [ -z "$files" ]; then
+            echo "::error title=Format check could not run::scripts/format.sh failed before it could check the files. See the log above."
+            exit 1
+          fi
+          echo "$files" | while IFS= read -r file; do
+            echo "::error file=$file,title=Not formatted::$file is not formatted. Run scripts/format.sh and commit the result."
+          done
+          echo "::error title=Format check failed::Branch '$BRANCH' has unformatted C files, so the build and tests were not run. Run scripts/format.sh, commit the changes and push again."
+          exit 1
+
   build-and-test:
+    needs: format
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

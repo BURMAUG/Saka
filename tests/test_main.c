@@ -12,6 +12,7 @@
 
 int ting_main(int argc, char **argv);
 
+
 static void
 test_main_no_args(void)
 {
@@ -20,6 +21,7 @@ test_main_no_args(void)
 	ASSERT_INT_EQ(r, 0);
 }
 
+
 static void
 test_main_cd_missing_path(void)
 {
@@ -27,6 +29,7 @@ test_main_cd_missing_path(void)
 	int r = ting_main(2, argv);
 	ASSERT_INT_EQ(r, 0);
 }
+
 
 static void
 test_main_cd_success(void)
@@ -57,6 +60,7 @@ test_main_cd_success(void)
 	system(cmd);
 }
 
+
 static void
 test_main_cd_open_failure(void)
 {
@@ -86,6 +90,7 @@ test_main_cd_open_failure(void)
 	system(cmd);
 }
 
+
 static void
 test_main_other_command(void)
 {
@@ -93,6 +98,7 @@ test_main_other_command(void)
 	int r = ting_main(3, argv);
 	ASSERT_INT_EQ(r, 0);
 }
+
 
 int
 main(void)

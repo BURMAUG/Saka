@@ -31,6 +31,29 @@ vim -S debug.vim
 
 GDB reads `.gdbinit` in the project root, which points at `build/src/ting`.
 
+### Formatting
+
+`scripts/format.sh` runs `clang-format` (style in `.clang-format`) and then puts
+two blank lines before every function definition. It needs `clang-format`, `git`
+and `awk`; CI uses clang-format 22.1.8.
+
+```sh
+scripts/format.sh                # format every C file in the repository
+scripts/format.sh --check        # change nothing; exit 1 if a file would change
+scripts/format.sh src/main.c     # format only the given files
+```
+
+CI runs `scripts/format.sh --check` first on every push and pull request. If a
+file is not formatted the run fails, names the files, and the build and tests
+are skipped. To fix it, run `scripts/format.sh`, commit, and push again.
+
+`scripts/format.c` is the same tool in C and takes the same arguments:
+
+```sh
+cc -o build/format scripts/format.c
+build/format --check
+```
+
 ### Dependencies  (may have to be a diff app)
 - CLI tool that will list all the freqently dwelled on directories. ls -d
 - CLI tool that will list all the freqently dwelled on directories, and major statistics. ls -ds

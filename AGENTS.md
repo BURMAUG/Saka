@@ -26,6 +26,8 @@ scripts/format.py src/setup/setup.c  # one file, no Meson needed
 
 Use these instead of Meson's built-in `clang-format` target, which leaves the spacing between functions uneven. Run `meson setup --reconfigure build` once if the targets are missing.
 
+`scripts/format.sh` (POSIX sh + awk) and `scripts/format.c` are ports of `format.py` that take the same arguments and give the same output. CI runs `scripts/format.sh --check` with clang-format 22.1.8 as its first job; the build and test jobs are skipped when it fails.
+
 ## Environment
 
 - `TING_STORE_FILE=/path/to/log` overrides the store path (default `/home/burmo/.local/share/ting/log`). Use this in tests/dev to stay hermetic.
