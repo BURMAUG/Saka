@@ -9,11 +9,6 @@
 int
 main(int argc, char **argv)
 {
-	// call stats to take the path
-	// argv[2]
-	// i need to know when to stop the watch
-	// if another cd is made I need to stop any current timer
-	// because it means I am out of the current target_path
 	const char *home = getenv("HOME");
 	const char *pwd = getenv("PWD");
 	int t_len = strlen(STORE_FILE);

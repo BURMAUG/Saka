@@ -49,10 +49,9 @@ Use these instead of Meson's built-in `clang-format` target, which leaves the sp
 ## Entrypoints / layout
 
 - `src/main.c`: CLI verbs `ting cd <path>`, `ting ls|list|ds`, `ting stop|flush`.
-- Persistence logic: `src/setup.c` + `src/store.c`. `src/stats.c` only provides `frequency()`.
-- Logging helper: `src/log.c`/`src/log.h` (level-filtered, timestamped; logs to stderr for warn/error). Included in `setup_lib`.
-- `src/setup/setup.c` and `src/setup/setup.h` are stale duplicates and are NOT compiled. Edit `src/setup.c`/`src/setup.h`.
-- `src/meson.build` conditionally compiles `color.c` (`fs.exists`); add any new `.c` to `setup_sources`/targets manually.
+- Persistence logic: `src/setup/setup.c` + `src/store/store.c`. `src/stats/stats.c` only provides `frequency()`.
+- Logging helper: `src/log/log.c`/`src/log/log.h` (level-filtered, timestamped; logs to stderr for warn/error). Included in `setup_lib`.
+- `src/meson.build` conditionally compiles `colour/color.c` (`fs.exists`); add any new `.c` to `setup_sources`/targets manually.
 - Tests use the in-repo macro harness `tests/test_harness.h` (no third-party framework). Add a test executable + `test()` in `tests/meson.build`.
 
 ## Store format
