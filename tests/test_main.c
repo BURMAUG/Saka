@@ -120,6 +120,40 @@ test_main_cd_open_failure(void)
 
 
 static void
+test_main_env_verb(void)
+{
+	/* store under the private HOME set up by enter_test_home() */
+	char store[1024];
+	snprintf(store, sizeof(store), "%s/.local/share/ting/log", test_home);
+	FILE *f = fopen(store, "w");
+	ASSERT_TRUE(f != NULL);
+	if (f)
+	{
+		fputs("/etc/.develop/projects/c/jaide/de,4,120,0,0\n", f);
+		fclose(f);
+	}
+
+	char *argv[] = {"ting", "env", NULL};
+	int r = ting_main(2, argv);
+	ASSERT_INT_EQ(r, 0);
+	unlink(store);
+}
+
+
+static void
+test_main_env_verb_missing_store(void)
+{
+	char store[1024];
+	snprintf(store, sizeof(store), "%s/.local/share/ting/log", test_home);
+	unlink(store);
+
+	char *argv[] = {"ting", "env", NULL};
+	int r = ting_main(2, argv);
+	ASSERT_INT_EQ(r, -1);
+}
+
+
+static void
 test_main_other_command(void)
 {
 	char *argv[] = {"ting", "ls", "/tmp", NULL};
@@ -141,6 +175,8 @@ main(void)
 	RUN_TEST(test_main_cd_missing_path);
 	RUN_TEST(test_main_cd_success);
 	RUN_TEST(test_main_cd_open_failure);
+	RUN_TEST(test_main_env_verb);
+	RUN_TEST(test_main_env_verb_missing_store);
 	RUN_TEST(test_main_other_command);
 
 	leave_test_home();

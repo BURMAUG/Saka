@@ -30,6 +30,12 @@ test('color-default', test_color, args : ['default'])
 test('color-no-color', test_color, args : ['no_color'])
 test('color-tty', test_color, args : ['tty'])
 
+# test_env includes src/setup/setup.c directly to reach its static helpers,
+# so it links log.c/store.c itself instead of setup_lib (duplicate symbols).
+test_env = executable('test_env', ['test_env.c', '../src/log/log.c', '../src/store/store.c'],
+                      include_directories : [test_inc, include_directories('../src')])
+test('env', test_env)
+
 test_main = executable('test_main', ['test_main.c', '../src/main.c'],
                        c_args : ['-Dmain=ting_main'],
                        dependencies : tingone_deps,

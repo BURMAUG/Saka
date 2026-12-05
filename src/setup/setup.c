@@ -6,6 +6,7 @@
 #include "log/log.h"
 #include <stddef.h>
 #include <stdio.h>
+#include <ctype.h>
 #if __has_include("color.h")
 //#include "color.h"
 #else
@@ -50,6 +51,7 @@ color_yellow(void)
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <time.h>
+#include <stdlib.h>
 
 char log_buffer[BUFF_SIZE];
 const char *former_path;
@@ -59,7 +61,8 @@ size_t entry_count = 0;
 
 int look_up_storage_for_active_path(int fd, const char *target_path);
 void load_entries();
-
+void set_env(entry *e);
+void sort_by(entry *e, unsigned long long duration);
 
 void
 print_entry(const entry *e)
@@ -101,14 +104,12 @@ setup_target_path(const char *target_path, char *rumbu, int is_active)
 		{
 			former_path = target_path;
 			LOG_INFO("format: %s", former_path);
-			fflush(stdout);
 		}
 	}
 	else
 	{
 		former_path = target_path;
 		LOG_INFO("not__", former_path);
-		fflush(stdout);
 	}
 
 	int fd = open(rumbu, O_RDWR | O_CREAT, 0644); // read and write now
@@ -165,8 +166,10 @@ look_up_storage_for_active_path(int fd, const char *target_path)
 		{
 			print_entry(e);
 		}
+		// this should be where I set the environment variable
 	}
 
+	set_env(entries);
 	if (target_path == NULL)
 		return fd;
 
@@ -224,4 +227,134 @@ load_entries()
 
 		line = strtok_r(NULL, "\n", &save);
 	}
+}
+
+
+static int
+compare_duration_desc(const void *a, const void *b)
+{
+	const entry *ea = a;
+	const entry *eb = b;
+
+	/* don't subtract: duration is unsigned long long, the difference
+	   can't be safely narrowed to int */
+	if (ea->duration < eb->duration)
+		return 1;   /* longest first */
+	if (ea->duration > eb->duration)
+		return -1;
+	return 0;
+}
+
+
+/* Dev trees are laid out as <marker>/project/<program_name>/<project_name>/...
+ * where the marker is ".develop" or "developer" and program_name is the
+ * language, so the project name is the THIRD component after the marker:
+ * "/etc/.develop/projects/c/jaide/de"     -> "jaide"
+ * "/a/developer/project/go/jaide_link/s"  -> "jaide_link"
+ * Returns NULL when the marker is missing or the layout is too shallow. */
+static const char *
+project_after_develop(const char *path, char *out, size_t out_size)
+{
+	const char *p = strstr(path, ".develop/");
+	if (p != NULL)
+	{
+		p += strlen(".develop/");
+	}
+	else
+	{
+		p = strstr(path, "developer/");
+		if (p == NULL)
+			return NULL;
+		p += strlen("developer/");
+	}
+
+	/* skip the project dir and the program_name (language) components */
+	for (int skip = 0; skip < 2; skip++)
+	{
+		p = strchr(p, '/');
+		if (p == NULL)
+			return NULL;
+		p++;
+	}
+
+	size_t len = strcspn(p, "/");
+	if (len == 0 || len >= out_size)
+		return NULL;
+
+	memcpy(out, p, len);
+	out[len] = '\0';
+	return out;
+}
+
+
+/* Build an env var name like "DEV_JAIDE" from a project name like
+ * "jaide": uppercase it and turn anything that isn't a letter or digit
+ * (e.g. '-', '.') into '_', since those aren't portable in var names. */
+static void
+project_env_name(const char *name, char *out, size_t out_size)
+{
+	size_t n = snprintf(out, out_size, "DEV_");
+
+	for (size_t i = 0; name[i] != '\0' && n + 1 < out_size; i++, n++)
+	{
+		unsigned char c = (unsigned char)name[i];
+		out[n] = isalnum(c) ? (char)toupper(c) : '_';
+	}
+	out[n] = '\0';
+}
+
+
+/* Find the top dev project by duration; on success fills var ("DEV_JAIDE")
+ * and returns the matching entry, otherwise NULL. */
+static const entry *
+top_dev_project(char *var, size_t var_size)
+{
+	char name[256];
+
+	qsort(entries, entry_count, sizeof(entry), compare_duration_desc);
+	for (size_t i = 0; i < entry_count && i < 3; i++)
+	{
+		if (project_after_develop(entries[i].path, name, sizeof(name)) != NULL)
+		{
+			project_env_name(name, var, var_size);
+			return &entries[i];
+		}
+	}
+	return NULL;
+}
+
+
+//Note: for now we are going to use only the duration to sort
+void
+set_env(entry *e)
+{
+	char var[sizeof("DEV_") + 256];
+	const entry *top = top_dev_project(var, sizeof(var));
+
+	if (top != NULL)
+		setenv(var, top->path, 1);
+}
+
+
+/* `ting env`: print an export line for the top dev project so a shell
+ * can source it, e.g.  eval "$(ting env)"  ->  export DEV_JAIDE='/path' */
+int
+emit_env_exports(char *rumbu)
+{
+	int fd = open(rumbu, O_RDONLY);
+	if (fd < 0)
+	{
+		LOG_ERROR("unable to open store for env: %s\n", rumbu);
+		return -1;
+	}
+	read_fd_to_string(fd, log_buffer, BUFF_SIZE);
+	close(fd);
+	load_entries();
+
+	char var[sizeof("DEV_") + 256];
+	const entry *top = top_dev_project(var, sizeof(var));
+
+	if (top != NULL)
+		printf("export %s='%s'\n", var, top->path);
+	return 0;
 }

@@ -34,6 +34,15 @@ main(int argc, char **argv)
 	LOG_INFO("new_path: %s\n", new_store);
 	LOG_INFO("cd_target_path: %s\n", pwd);
 
+	// `ting env` prints an export line for the top dev project;
+	// meant to be sourced by the shell: eval "$(ting env)"
+	if (argc > 1 && strcmp(argv[1], "env") == 0)
+	{
+		int rc = emit_env_exports(new_store);
+		free(new_store);
+		return rc;
+	}
+
 	// argv[2] is the need path you cd into
 	int fd = setup_target_path(pwd, new_store, 1);
 	if (fd < 0)
