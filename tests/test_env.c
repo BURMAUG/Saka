@@ -231,17 +231,34 @@ test_top_project_none_match(void)
 
 
 static void
-test_top_project_only_top_three_considered(void)
+test_top_project_only_top_five_considered(void)
 {
 	reset_state();
-	entries[0] = (entry){.path = "/a", .duration = 400};
-	entries[1] = (entry){.path = "/b", .duration = 300};
-	entries[2] = (entry){.path = "/c", .duration = 200};
-	/* dev project exists but ranks 4th by duration */
-	entries[3] = (entry){.path = "/etc/.develop/projects/c/jaide/de", .duration = 100};
-	entry_count = 4;
+	entries[0] = (entry){.path = "/a", .duration = 700};
+	entries[1] = (entry){.path = "/b", .duration = 600};
+	entries[2] = (entry){.path = "/c", .duration = 500};
+	entries[3] = (entry){.path = "/d", .duration = 400};
+	/* dev project ranked 5th: still within the top-5 window */
+	entries[4] = (entry){.path = "/etc/.develop/projects/c/jaide/de",
+	                     .duration = 300};
+	entry_count = 5;
 
 	char var[64];
+	const entry *top = top_dev_project(var, sizeof(var));
+	ASSERT_TRUE(top != NULL);
+	ASSERT_STR_EQ(var, "DEV_JAIDE");
+
+	/* push the dev project to rank 6: now outside the window */
+	reset_state();
+	entries[0] = (entry){.path = "/a", .duration = 700};
+	entries[1] = (entry){.path = "/b", .duration = 600};
+	entries[2] = (entry){.path = "/c", .duration = 500};
+	entries[3] = (entry){.path = "/d", .duration = 400};
+	entries[4] = (entry){.path = "/e", .duration = 300};
+	entries[5] = (entry){.path = "/etc/.develop/projects/c/jaide/de",
+	                     .duration = 200};
+	entry_count = 6;
+
 	ASSERT_TRUE(top_dev_project(var, sizeof(var)) == NULL);
 }
 
@@ -372,7 +389,7 @@ main(void)
 	RUN_TEST(test_env_name_truncated);
 	RUN_TEST(test_top_project_picks_highest_duration);
 	RUN_TEST(test_top_project_none_match);
-	RUN_TEST(test_top_project_only_top_three_considered);
+	RUN_TEST(test_top_project_only_top_five_considered);
 	RUN_TEST(test_top_project_empty_store);
 	RUN_TEST(test_set_env_sets_variable);
 	RUN_TEST(test_set_env_no_match_leaves_env_untouched);
