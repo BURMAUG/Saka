@@ -239,8 +239,7 @@ test_top_project_only_top_five_considered(void)
 	entries[2] = (entry){.path = "/c", .duration = 500};
 	entries[3] = (entry){.path = "/d", .duration = 400};
 	/* dev project ranked 5th: still within the top-5 window */
-	entries[4] = (entry){.path = "/etc/.develop/projects/c/jaide/de",
-	                     .duration = 300};
+	entries[4] = (entry){.path = "/etc/.develop/projects/c/jaide/de", .duration = 300};
 	entry_count = 5;
 
 	char var[64];
@@ -255,8 +254,7 @@ test_top_project_only_top_five_considered(void)
 	entries[2] = (entry){.path = "/c", .duration = 500};
 	entries[3] = (entry){.path = "/d", .duration = 400};
 	entries[4] = (entry){.path = "/e", .duration = 300};
-	entries[5] = (entry){.path = "/etc/.develop/projects/c/jaide/de",
-	                     .duration = 200};
+	entries[5] = (entry){.path = "/etc/.develop/projects/c/jaide/de", .duration = 200};
 	entry_count = 6;
 
 	ASSERT_TRUE(top_dev_project(var, sizeof(var)) == NULL);
