@@ -75,6 +75,7 @@ read_whole_file(const char *path)
 
 /* ---- compare_duration_desc: <, >, == branches ---- */
 
+
 static void
 test_compare_duration_desc(void)
 {
@@ -82,8 +83,8 @@ test_compare_duration_desc(void)
 
 	a.duration = 1;
 	b.duration = 2;
-	ASSERT_TRUE(compare_duration_desc(&a, &b) > 0);  /* a < b -> after */
-	ASSERT_TRUE(compare_duration_desc(&b, &a) < 0);  /* a > b -> before */
+	ASSERT_TRUE(compare_duration_desc(&a, &b) > 0); /* a < b -> after */
+	ASSERT_TRUE(compare_duration_desc(&b, &a) < 0); /* a > b -> before */
 	b.duration = 1;
 	ASSERT_INT_EQ(compare_duration_desc(&a, &b), 0); /* equal */
 }
@@ -91,12 +92,13 @@ test_compare_duration_desc(void)
 
 /* ---- project_after_develop: every branch ---- */
 
+
 static void
 test_extract_dot_develop(void)
 {
 	char out[256];
-	ASSERT_TRUE(project_after_develop("/etc/.develop/projects/c/jaide/de", out,
-	                                  sizeof(out)) != NULL);
+	ASSERT_TRUE(project_after_develop("/etc/.develop/projects/c/jaide/de", out, sizeof(out)) !=
+	            NULL);
 	ASSERT_STR_EQ(out, "jaide");
 }
 
@@ -105,8 +107,8 @@ static void
 test_extract_developer(void)
 {
 	char out[256];
-	ASSERT_TRUE(project_after_develop("/a/etc/developer/project/go/jaide_link/s",
-	                                  out, sizeof(out)) != NULL);
+	ASSERT_TRUE(project_after_develop("/a/etc/developer/project/go/jaide_link/s", out,
+	                                  sizeof(out)) != NULL);
 	ASSERT_STR_EQ(out, "jaide_link");
 }
 
@@ -124,8 +126,7 @@ test_extract_marker_without_slash(void)
 {
 	/* ".develop" present but never followed by '/', and no "developer/" */
 	char out[256];
-	ASSERT_TRUE(project_after_develop("/etc/.develop", out, sizeof(out)) ==
-	            NULL);
+	ASSERT_TRUE(project_after_develop("/etc/.develop", out, sizeof(out)) == NULL);
 }
 
 
@@ -134,10 +135,8 @@ test_extract_too_shallow(void)
 {
 	/* marker present but fewer than two components to skip */
 	char out[256];
-	ASSERT_TRUE(project_after_develop("/etc/.develop/projects", out,
-	                                  sizeof(out)) == NULL);
-	ASSERT_TRUE(project_after_develop("/etc/.develop/projects/c", out,
-	                                  sizeof(out)) == NULL);
+	ASSERT_TRUE(project_after_develop("/etc/.develop/projects", out, sizeof(out)) == NULL);
+	ASSERT_TRUE(project_after_develop("/etc/.develop/projects/c", out, sizeof(out)) == NULL);
 }
 
 
@@ -146,10 +145,8 @@ test_extract_empty_component(void)
 {
 	/* layout deep enough but project name empty: strcspn == 0 */
 	char out[256];
-	ASSERT_TRUE(project_after_develop("/etc/.develop/projects/c/", out,
-	                                  sizeof(out)) == NULL);
-	ASSERT_TRUE(project_after_develop("/etc/developer/project/go/", out,
-	                                  sizeof(out)) == NULL);
+	ASSERT_TRUE(project_after_develop("/etc/.develop/projects/c/", out, sizeof(out)) == NULL);
+	ASSERT_TRUE(project_after_develop("/etc/developer/project/go/", out, sizeof(out)) == NULL);
 }
 
 
@@ -158,8 +155,8 @@ test_extract_name_too_long(void)
 {
 	/* len >= out_size -> NULL ("jaide" needs 6 bytes) */
 	char out[5];
-	ASSERT_TRUE(project_after_develop("/etc/.develop/projects/c/jaide/de", out,
-	                                  sizeof(out)) == NULL);
+	ASSERT_TRUE(project_after_develop("/etc/.develop/projects/c/jaide/de", out, sizeof(out)) ==
+	            NULL);
 }
 
 
@@ -168,13 +165,14 @@ test_extract_last_component(void)
 {
 	/* project name at end of string (strcspn stops at '\0', not '/') */
 	char out[256];
-	ASSERT_TRUE(project_after_develop("/etc/developer/project/go/tail", out,
-	                                  sizeof(out)) != NULL);
+	ASSERT_TRUE(project_after_develop("/etc/developer/project/go/tail", out, sizeof(out)) !=
+	            NULL);
 	ASSERT_STR_EQ(out, "tail");
 }
 
 
 /* ---- project_env_name: alnum, non-alnum, truncation branches ---- */
+
 
 static void
 test_env_name_upper_and_separators(void)
@@ -202,14 +200,13 @@ test_env_name_truncated(void)
 
 /* ---- top_dev_project: found / not found / top-3 cap ---- */
 
+
 static void
 test_top_project_picks_highest_duration(void)
 {
 	reset_state();
-	entries[0] = (entry){.path = "/etc/developer/project/go/jaide_link/s",
-	                     .duration = 40};
-	entries[1] = (entry){.path = "/etc/.develop/projects/c/jaide/de",
-	                     .duration = 120};
+	entries[0] = (entry){.path = "/etc/developer/project/go/jaide_link/s", .duration = 40};
+	entries[1] = (entry){.path = "/etc/.develop/projects/c/jaide/de", .duration = 120};
 	entries[2] = (entry){.path = "/var/misc", .duration = 999};
 	entry_count = 3;
 
@@ -241,8 +238,7 @@ test_top_project_only_top_three_considered(void)
 	entries[1] = (entry){.path = "/b", .duration = 300};
 	entries[2] = (entry){.path = "/c", .duration = 200};
 	/* dev project exists but ranks 4th by duration */
-	entries[3] = (entry){.path = "/etc/.develop/projects/c/jaide/de",
-	                     .duration = 100};
+	entries[3] = (entry){.path = "/etc/.develop/projects/c/jaide/de", .duration = 100};
 	entry_count = 4;
 
 	char var[64];
@@ -261,12 +257,12 @@ test_top_project_empty_store(void)
 
 /* ---- set_env: match / no match branches ---- */
 
+
 static void
 test_set_env_sets_variable(void)
 {
 	reset_state();
-	entries[0] = (entry){.path = "/etc/.develop/projects/c/jaide/de",
-	                     .duration = 5};
+	entries[0] = (entry){.path = "/etc/.develop/projects/c/jaide/de", .duration = 5};
 	entry_count = 1;
 
 	set_env(entries);
@@ -290,6 +286,7 @@ test_set_env_no_match_leaves_env_untouched(void)
 
 /* ---- emit_env_exports: open failure / match / no match branches ---- */
 
+
 static void
 test_emit_open_failure(void)
 {
@@ -305,8 +302,7 @@ test_emit_prints_export(void)
 	char store[] = "/tmp/tingone-env-XXXXXX";
 	int fd = mkstemp(store);
 	ASSERT_TRUE(fd >= 0);
-	const char *data =
-	    "/etc/.develop/projects/c/jaide/de,4,120,0,0\n/var/misc,9,999,0,0\n";
+	const char *data = "/etc/.develop/projects/c/jaide/de,4,120,0,0\n/var/misc,9,999,0,0\n";
 	ASSERT_TRUE(write(fd, data, strlen(data)) == (ssize_t)strlen(data));
 	close(fd);
 

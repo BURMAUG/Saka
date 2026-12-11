@@ -64,6 +64,7 @@ void load_entries();
 void set_env(entry *e);
 void sort_by(entry *e, unsigned long long duration);
 
+
 void
 print_entry(const entry *e)
 {
@@ -99,7 +100,6 @@ setup_target_path(const char *target_path, char *rumbu, int is_active)
 	if (former_path != NULL)
 	{
 		LOG_INFO("format: %S", former_path);
-		fflush(stdout);
 		if (target_path != NULL && strcmp(target_path, former_path) != 0)
 		{
 			former_path = target_path;
@@ -239,7 +239,7 @@ compare_duration_desc(const void *a, const void *b)
 	/* don't subtract: duration is unsigned long long, the difference
 	   can't be safely narrowed to int */
 	if (ea->duration < eb->duration)
-		return 1;   /* longest first */
+		return 1; /* longest first */
 	if (ea->duration > eb->duration)
 		return -1;
 	return 0;
@@ -312,7 +312,7 @@ top_dev_project(char *var, size_t var_size)
 	char name[256];
 
 	qsort(entries, entry_count, sizeof(entry), compare_duration_desc);
-	for (size_t i = 0; i < entry_count && i < 3; i++)
+	for (size_t i = 0; i < entry_count && i < 5; i++)
 	{
 		if (project_after_develop(entries[i].path, name, sizeof(name)) != NULL)
 		{

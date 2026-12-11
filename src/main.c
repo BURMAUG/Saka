@@ -1,4 +1,3 @@
-//#include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -31,7 +30,7 @@ main(int argc, char **argv)
 	memcpy(new_store + len, STORE_FILE, t_len);
 	new_store[len + t_len] = '\0';
 
-	LOG_INFO("new_path: %s\n", new_store);
+	LOG_WARN("new_path: %s\n", new_store);
 	LOG_INFO("cd_target_path: %s\n", pwd);
 
 	// `ting env` prints an export line for the top dev project;

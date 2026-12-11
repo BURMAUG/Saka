@@ -5,7 +5,7 @@
 #include <string.h>
 #include <time.h>
 
-static log_level_t current_level = LOG_INFO;
+static log_level_t current_level = LOG_WARN;
 
 
 void
