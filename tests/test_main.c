@@ -162,6 +162,104 @@ test_main_other_command(void)
 }
 
 
+static void
+test_main_list_verb(void)
+{
+	char store[1024];
+	snprintf(store, sizeof(store), "%s/.local/share/ting/log", test_home);
+	FILE *f = fopen(store, "w");
+	ASSERT_TRUE(f != NULL);
+	if (f)
+	{
+		fputs("/dir/a,5,100,0,0\n/dir/b,2,500,0,0\n", f);
+		fclose(f);
+	}
+
+	char *argv[] = {"ting", "list", NULL};
+	int r = ting_main(2, argv);
+	ASSERT_INT_EQ(r, 0);
+	unlink(store);
+}
+
+
+static void
+test_main_flag_list(void)
+{
+	char store[1024];
+	snprintf(store, sizeof(store), "%s/.local/share/ting/log", test_home);
+	FILE *f = fopen(store, "w");
+	ASSERT_TRUE(f != NULL);
+	if (f)
+	{
+		fputs("/dir/a,5,100,0,0\n", f);
+		fclose(f);
+	}
+
+	char *argv[] = {"ting", "-l", NULL};
+	int r = ting_main(2, argv);
+	ASSERT_INT_EQ(r, 0);
+	unlink(store);
+}
+
+
+static void
+test_main_flag_env(void)
+{
+	char store[1024];
+	snprintf(store, sizeof(store), "%s/.local/share/ting/log", test_home);
+	FILE *f = fopen(store, "w");
+	ASSERT_TRUE(f != NULL);
+	if (f)
+	{
+		fputs("/etc/.develop/projects/c/jaide/de,4,120,0,0\n", f);
+		fclose(f);
+	}
+
+	char *argv[] = {"ting", "-e", NULL};
+	int r = ting_main(2, argv);
+	ASSERT_INT_EQ(r, 0);
+	unlink(store);
+}
+
+
+static void
+test_main_ds_verb(void)
+{
+	char store[1024];
+	snprintf(store, sizeof(store), "%s/.local/share/ting/log", test_home);
+	FILE *f = fopen(store, "w");
+	ASSERT_TRUE(f != NULL);
+	if (f)
+	{
+		fputs("/dir/a,5,100,0,0\n", f);
+		fclose(f);
+	}
+
+	char *argv[] = {"ting", "ds", NULL};
+	int r = ting_main(2, argv);
+	ASSERT_INT_EQ(r, 0);
+	unlink(store);
+}
+
+
+static void
+test_main_stop_verb(void)
+{
+	char *argv[] = {"ting", "stop", NULL};
+	int r = ting_main(2, argv);
+	ASSERT_INT_EQ(r, 0);
+}
+
+
+static void
+test_main_help_flag(void)
+{
+	char *argv[] = {"ting", "--help", NULL};
+	int r = ting_main(2, argv);
+	ASSERT_INT_EQ(r, 0);
+}
+
+
 int
 main(void)
 {
@@ -178,6 +276,12 @@ main(void)
 	RUN_TEST(test_main_env_verb);
 	RUN_TEST(test_main_env_verb_missing_store);
 	RUN_TEST(test_main_other_command);
+	RUN_TEST(test_main_list_verb);
+	RUN_TEST(test_main_flag_list);
+	RUN_TEST(test_main_flag_env);
+	RUN_TEST(test_main_ds_verb);
+	RUN_TEST(test_main_stop_verb);
+	RUN_TEST(test_main_help_flag);
 
 	leave_test_home();
 	TEST_SUMMARY();

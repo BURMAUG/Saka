@@ -47,7 +47,7 @@ color_yellow(void)
 
 #include <unistd.h>
 #include <fcntl.h>
-//#include <errno.h>
+#include <errno.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <time.h>
@@ -203,6 +203,7 @@ look_up_storage_for_active_path(int fd, const char *target_path)
 void
 load_entries()
 {
+	entry_count = 0;
 	char *save = NULL;
 	char *line = strtok_r(log_buffer, "\n", &save);
 
@@ -358,3 +359,72 @@ emit_env_exports(char *rumbu)
 		printf("export %s='%s'\n", var, top->path);
 	return 0;
 }
+
+
+int
+emit_list(char *rumbu)
+{
+	int fd = open(rumbu, O_RDONLY);
+	if (fd < 0)
+	{
+		if (errno == ENOENT)
+			return 0;
+		LOG_ERROR("unable to open store for list: %s\n", rumbu);
+		return -1;
+	}
+	read_fd_to_string(fd, log_buffer, BUFF_SIZE);
+	close(fd);
+	load_entries();
+
+	time_t now = time(NULL);
+	for (size_t i = 0; i < entry_count; i++)
+	{
+		if (entries[i].is_active && entries[i].start_t > 0 && now > entries[i].start_t)
+		{
+			entries[i].duration += (unsigned long long)(now - entries[i].start_t);
+		}
+	}
+
+	qsort(entries, entry_count, sizeof(entry), compare_duration_desc);
+	for (size_t i = 0; i < entry_count && i < 10; ++i)
+	{
+		if (entries[i].path != NULL)
+			printf("%s\n", entries[i].path);
+	}
+	return 0;
+}
+
+
+int
+emit_list_stats(char *rumbu)
+{
+	int fd = open(rumbu, O_RDONLY);
+	if (fd < 0)
+	{
+		if (errno == ENOENT)
+			return 0;
+		LOG_ERROR("unable to open store for list stats: %s\n", rumbu);
+		return -1;
+	}
+	read_fd_to_string(fd, log_buffer, BUFF_SIZE);
+	close(fd);
+	load_entries();
+
+	time_t now = time(NULL);
+	for (size_t i = 0; i < entry_count; i++)
+	{
+		if (entries[i].is_active && entries[i].start_t > 0 && now > entries[i].start_t)
+		{
+			entries[i].duration += (unsigned long long)(now - entries[i].start_t);
+		}
+	}
+
+	qsort(entries, entry_count, sizeof(entry), compare_duration_desc);
+	for (size_t i = 0; i < entry_count && i < 10; ++i)
+	{
+		if (entries[i].path != NULL)
+			printf("%s\t%llus\n", entries[i].path, entries[i].duration);
+	}
+	return 0;
+}
+

@@ -29,5 +29,7 @@ int look_up_storage_for_active_path(const int fd, const char *target_path);
 
 // print `export DEV_<PROJECT>='<path>'` for the top dev project (ting env)
 int emit_env_exports(char *rumbu);
+int emit_list(char *rumbu);
+int emit_list_stats(char *rumbu);
 
 #endif /* TINGONE_SETUP_H */
